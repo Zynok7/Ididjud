@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TrackR — Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="card">
+    <div class="logo">TrackR</div>
+    <div class="sub" id="linkInfo">Lade...</div>
+    <div class="stat-grid">
+      <div class="stat"><div class="stat-num" id="totalHits">—</div><div class="stat-label">Klicks gesamt</div></div>
+      <div class="stat"><div class="stat-num" id="uniqueIps">—</div><div class="stat-label">Unique IPs</div></div>
+    </div>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead><tr><th>#</th><th>IP</th><th>Land / Stadt</th><th>ISP</th><th>Browser / OS</th><th>Zeit</th></tr></thead>
+        <tbody id="hitsBody"><tr><td colspan="6" style="color:var(--muted);padding:1rem 0;">Noch keine Hits.</td></tr></tbody>
+      </table>
+    </div>
+    <button style="margin-top:1rem;" onclick="loadStats()">Aktualisieren</button>
+  </div>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const code   = params.get('code');
+    if (!code) document.getElementById('linkInfo').textContent = 'Kein Code angegeben.';
+    async function loadStats() {
+      if (!code) return;
+      const res  = await fetch(`/api/stats/${code}`);
+      const data = await res.json();
+      if (data.error) { document.getElementById('linkInfo').textContent = data.error; return; }
+      document.getElementById('linkInfo').textContent = `Code: ${data.code}  →  ${data.target}  |  Erstellt: ${new Date(data.createdAt).toLocaleString('de-DE')}`;
+      document.getElementById('totalHits').textContent = data.hitCount;
+      document.getElementById('uniqueIps').textContent = new Set(data.hits.map(h => h.ip)).size;
+      const tbody = document.getElementById('hitsBody');
+      if (!data.hits.length) { tbody.innerHTML = '<tr><td colspan="6" style="color:var(--muted);padding:1rem 0;">Noch keine Hits.</td></tr>'; return; }
+      tbody.innerHTML = data.hits.slice().reverse().map((h, i) => `
+        <tr>
+          <td style="color:var(--muted)">${data.hits.length - i}</td>
+          <td><span class="badge">${h.ip}</span></td>
+          <td>${h.country} / ${h.city}</td>
+          <td style="color:var(--muted);font-size:.8rem;">${h.isp}</td>
+          <td style="font-size:.8rem;">${h.browser}<br><span style="color:var(--muted)">${h.os}</span></td>
+          <td style="color:var(--muted);font-size:.8rem;">${new Date(h.timestamp).toLocaleString('de-DE')}</td>
+        </tr>`).join('');
+    }
+    loadStats();
+  </script>
+</body>
+</html>

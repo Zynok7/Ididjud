@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TrackR — IP Logger</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="card">
+    <div class="logo">TrackR</div>
+    <div class="sub">Erstelle einen Tracking-Link. Jeder Klick wird geloggt.</div>
+    <label style="color:var(--muted);font-size:.8rem;text-transform:uppercase;letter-spacing:1px;">Ziel-URL</label>
+    <input type="url" id="targetUrl" placeholder="https://example.com" />
+    <button onclick="createLink()">Link generieren</button>
+    <div class="result-box" id="resultBox">
+      <div class="result-label">Dein Tracking-Link</div>
+      <div class="result-link" id="trackUrl"></div>
+      <button class="copy-btn" onclick="copyLink()">Kopieren</button>
+      <div style="margin-top:1rem;">
+        <div class="result-label">Dashboard</div>
+        <div class="result-link" id="dashUrl" style="cursor:pointer;" onclick="openDash()"></div>
+      </div>
+    </div>
+  </div>
+  <script>
+    let generatedDash = '';
+    async function createLink() {
+      const target = document.getElementById('targetUrl').value.trim();
+      if (!target.startsWith('http')) return alert('Gültige URL eingeben (mit http/https)');
+      const res  = await fetch('/api/create', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ target }) });
+      const data = await res.json();
+      if (data.error) return alert(data.error);
+      document.getElementById('trackUrl').textContent = data.logUrl;
+      document.getElementById('dashUrl').textContent  = data.dashboard;
+      generatedDash = data.dashboard;
+      document.getElementById('resultBox').classList.add('show');
+    }
+    function copyLink() { navigator.clipboard.writeText(document.getElementById('trackUrl').textContent); }
+    function openDash()  { window.open(generatedDash, '_blank'); }
+  </script>
+</body>
+</html>
